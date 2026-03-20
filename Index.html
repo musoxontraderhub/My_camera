@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Простая Камера-Стрим</title>
+    <script src="https://unpkg.com"></script>
+</head>
+<body style="font-family: sans-serif; text-align: center;">
+    <h2>Мой ID: <span id="my-id">...</span></h2>
+    
+    <input type="text" id="remote-id" placeholder="Введите ID второго телефона">
+    <button onclick="connectToPhone()">Подключиться к камере</button>
+    
+    <div style="margin-top: 20px;">
+        <video id="remote-video" autoplay playsinline style="width: 90%; background: #000;"></video>
+    </div>
+
+    <script>
+        const peer = new Peer(); // Создаем подключение
+        let localStream;
+
+        // 1. Получаем свой ID и выводим на экран
+        peer.on('open', (id) => {
+            document.getElementById('my-id').innerText = id;
+        });
+
+        // 2. Ждем звонка от другого телефона (режим Камеры)
+        peer.on('call', (call) => {
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: true })
+                .then((stream) => {
+                    call.answer(stream); // Отправляем видео в ответ на запрос
+                });
+        });
+
+        // 3. Функция для подключения (режим Монитора)
+        function connectToPhone() {
+            const remoteId = document.getElementById('remote-id').value;
+            // Делаем пустой вызов, чтобы получить поток от того телефона
+            const call = peer.call(remoteId, null); 
+            
+            call.on('stream', (remoteStream) => {
+                const video = document.getElementById('remote-video');
+                video.srcObject = remoteStream;
+            });
+        }
+    </script>
+</body>
+</html>
